@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>余烬围城 · ASHFALL</title>
+<style>
+  :root{
+    --amber:#ffb45a; --amber-hot:#ff8a3c; --red:#ff4a3a; --red-deep:#a81e16;
+    --cyan:#8fe6ff; --ink:#05070a; --panel:rgba(10,13,18,.72); --line:rgba(255,255,255,.14);
+    --text:#f0ebe3; --muted:#a59e93; --ok:#7fe08a;
+    --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    --num:"DIN Alternate","Bahnschrift","Arial Narrow","Helvetica Neue",monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#05070a;color:var(--text);font-family:var(--font);user-select:none;-webkit-user-select:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#05070a;outline:none;cursor:default}
+  .hidden{display:none!important}
+  button{font-family:inherit}
+
+  /* ============ 加载界面 ============ */
+  #loading{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#101014 0%,#090a0e 52%,#040507 100%);transition:opacity .6s ease}
+  #loading.fade{opacity:0;pointer-events:none}
+  .ld-emblem{width:74px;height:74px;border:2px solid var(--amber);transform:rotate(45deg);position:relative;margin-bottom:38px;box-shadow:0 0 34px rgba(255,150,60,.32),inset 0 0 22px rgba(255,150,60,.18)}
+  .ld-emblem::before{content:"";position:absolute;inset:9px;border:1px solid rgba(255,180,90,.5)}
+  .ld-emblem::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--amber);box-shadow:0 0 18px var(--amber)}
+  .ld-title{font-size:15px;letter-spacing:.55em;color:var(--amber);margin-bottom:10px;text-indent:.55em}
+  .ld-sub{font-size:12px;letter-spacing:.28em;color:var(--muted);margin-bottom:34px;text-indent:.28em}
+  .ld-bar-wrap{width:min(420px,72vw);height:2px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+  .ld-bar{position:absolute;left:0;top:0;height:100%;width:0%;background:linear-gradient(90deg,var(--amber-hot),var(--amber),#ffe0ae);box-shadow:0 0 12px var(--amber);transition:width .25s ease}
+  .ld-row{width:min(420px,72vw);display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--muted);letter-spacing:.08em}
+  .ld-row b{color:var(--amber);font-family:var(--num);font-weight:600;letter-spacing:.05em}
+  .ld-tip{margin-top:30px;font-size:11px;color:#6b665f;letter-spacing:.12em}
+
+  /* ============ 通用覆盖层 ============ */
+  .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center}
+  #menu{background:linear-gradient(90deg,rgba(4,6,9,.9) 0%,rgba(4,6,9,.66) 42%,rgba(4,6,9,.3) 72%,rgba(4,6,9,.55) 100%)}
+  #menu::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 45%,transparent 0%,rgba(3,4,6,.55) 78%)}
+  #pause,#death{background:rgba(4,6,9,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+  .menu-wrap{position:relative;width:min(1240px,94vw);max-height:94vh;display:grid;grid-template-columns:1.08fr .92fr;gap:34px;padding:10px 8px;z-index:1}
+  .brand{padding-top:6px}
+  .brand-kicker{font-size:12px;letter-spacing:.42em;color:var(--amber);margin-bottom:18px;display:flex;align-items:center;gap:12px;text-transform:uppercase}
+  .brand-kicker::before{content:"";width:34px;height:1px;background:var(--amber)}
+  .brand h1{font-size:clamp(46px,6.4vw,86px);line-height:.96;margin:0;font-weight:800;letter-spacing:.06em;color:#fff6ea;text-shadow:0 4px 34px rgba(0,0,0,.65),0 0 48px rgba(255,140,60,.22)}
+  .brand h1 span{display:block;color:var(--amber);font-size:.36em;letter-spacing:.34em;margin-top:16px;font-weight:600;text-shadow:none}
+  .brand-en{font-family:var(--num);font-size:13px;letter-spacing:.5em;color:#8b8377;margin-top:16px}
+  .brand-desc{margin-top:26px;font-size:14px;line-height:1.9;color:#c9c1b5;max-width:470px}
+  .brand-tags{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+  .tag{font-size:11px;letter-spacing:.14em;padding:6px 11px;border:1px solid rgba(255,180,90,.32);color:var(--amber);background:rgba(255,150,60,.06)}
+  .brand-stats{display:flex;gap:30px;margin-top:30px;padding-top:20px;border-top:1px solid var(--line);max-width:470px}
+  .brand-stats div b{display:block;font-family:var(--num);font-size:26px;color:#fff2df;letter-spacing:.04em}
+  .brand-stats div span{font-size:11px;letter-spacing:.2em;color:var(--muted)}
+
+  .panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:24px 26px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .panel::before,.panel::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--amber);pointer-events:none}
+  .panel::before{left:-1px;top:-1px;border-right:none;border-bottom:none}
+  .panel::after{right:-1px;bottom:-1px;border-left:none;border-top:none}
+  .panel-scroll{max-height:calc(94vh - 20px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,180,90,.4) transparent}
+  .p-title{font-size:13px;letter-spacing:.3em;color:var(--amber);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  .p-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,180,90,.35),transparent)}
+  .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;margin-bottom:22px}
+  .ctl{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#cfc8bd;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+  .ctl kbd{font-family:var(--num);font-size:11px;letter-spacing:.04em;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-bottom-width:2px;border-radius:3px;padding:2px 7px;color:#fff1dd;min-width:24px;text-align:center}
+  .ctl span{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+  .setting-row label{font-size:13px;color:#cfc8bd;letter-spacing:.06em;white-space:nowrap}
+  .seg{display:flex;border:1px solid var(--line);background:rgba(0,0,0,.3)}
+  .seg button{background:none;border:none;color:#a59e93;font-size:12.5px;padding:7px 16px;cursor:pointer;letter-spacing:.1em;transition:.18s}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button:hover{color:#fff}
+  .seg button.on{background:linear-gradient(180deg,rgba(255,170,80,.28),rgba(255,140,50,.12));color:#ffe2b8;box-shadow:inset 0 0 0 1px rgba(255,180,90,.45)}
+  .seg button small{display:block;font-size:11px;opacity:.65;letter-spacing:.04em;margin-top:1px}
+  .slider-wrap{display:flex;align-items:center;gap:12px;flex:1;max-width:250px}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:3px;background:rgba(255,255,255,.18);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--amber);border:2px solid #2a1a0c;border-radius:0;transform:rotate(45deg);box-shadow:0 0 10px rgba(255,160,70,.6)}
+  #sensVal,.sens-val{font-family:var(--num);font-size:14px;color:var(--amber);min-width:38px;text-align:right}
+  .quality-desc{font-size:11.5px;color:#8d867c;line-height:1.7;margin:-4px 0 16px;padding:8px 11px;border-left:2px solid rgba(255,180,90,.45);background:rgba(255,180,90,.045)}
+  .btn-row{display:flex;gap:12px;margin-top:6px}
+  .btn{flex:1;cursor:pointer;border:none;padding:14px 18px;font-size:14px;letter-spacing:.2em;font-weight:700;position:relative;transition:.2s;background:rgba(255,255,255,.07);color:#f3ede4;border:1px solid var(--line)}
+  .btn:hover{background:rgba(255,255,255,.13);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(135deg,#ffb45a 0%,#ff7d2f 100%);color:#1c0d03;border-color:transparent;box-shadow:0 10px 34px rgba(255,125,47,.32)}
+  .btn.primary:hover{box-shadow:0 14px 42px rgba(255,125,47,.5);filter:brightness(1.06)}
+  .btn.ghost{flex:0 0 auto;padding:14px 20px}
+  .btn.small{padding:10px 14px;font-size:13px}
+  .menu-foot{margin-top:14px;font-size:11px;color:#6f6a62;letter-spacing:.1em;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+  /* 暂停 / 死亡 */
+  .center-box{width:min(560px,92vw);text-align:center}
+  .center-box .panel{padding:30px 34px}
+  .center-kicker{font-size:11px;letter-spacing:.42em;color:var(--amber);margin-bottom:8px}
+  .center-title{font-size:38px;margin:0 0 6px;letter-spacing:.14em;font-weight:800;color:#fff6ea}
+  .center-sub{font-size:12.5px;color:var(--muted);letter-spacing:.14em;margin-bottom:20px}
+  .center-box .setting-row{justify-content:space-between}
+  .center-box .controls-grid{grid-template-columns:1fr 1fr;text-align:left;margin-bottom:20px}
+  #death{background:radial-gradient(ellipse at center,rgba(40,8,5,.55),rgba(3,4,6,.86));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  #death .center-title{color:#ff6a55;text-shadow:0 0 34px rgba(255,70,50,.4)}
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin:16px 0 22px;border:1px solid var(--line)}
+  .stats-grid div{background:rgba(10,12,16,.86);padding:13px 8px}
+  .stats-grid b{display:block;font-family:var(--num);font-size:25px;color:#fff1dd;letter-spacing:.03em}
+  .stats-grid span{font-size:11px;color:var(--muted);letter-spacing:.14em}
+  #respawnCount{font-family:var(--num);color:var(--amber);font-size:15px}
+
+  /* ============ HUD ============ */
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none;font-family:var(--font);overflow:hidden;transition:opacity .3s}
+  #hud.dim{opacity:.25}
+  .hud-shadow{text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}
+  #hudTopLeft{position:absolute;left:28px;top:22px;display:flex;flex-direction:column;gap:4px}
+  .score-line{display:flex;align-items:baseline;gap:10px}
+  .score-line .lbl{font-size:11px;letter-spacing:.3em;color:var(--amber)}
+  #hudScore{font-family:var(--num);font-size:34px;line-height:1;font-weight:700;color:#fff6ea;letter-spacing:.03em}
+  .wave-line{font-size:12.5px;letter-spacing:.14em;color:#d7d0c5;display:flex;align-items:center;gap:7px}
+  .wave-line b{font-family:var(--num);color:var(--amber);font-size:15px}
+  .wave-line i{width:1px;height:11px;background:rgba(255,255,255,.25);display:inline-block;margin:0 3px}
+  #hudFps{margin-top:5px;font-family:var(--num);font-size:11px;letter-spacing:.12em;color:#7e8a8f;display:flex;align-items:center;gap:6px}
+  #hudFps::before{content:"";width:5px;height:5px;background:var(--ok);border-radius:50%;box-shadow:0 0 6px var(--ok)}
+  #streakDots{display:flex;gap:4px;margin-top:6px}
+  #streakDots span{width:16px;height:3px;background:rgba(255,255,255,.16);transition:.2s}
+  #streakDots span.on{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+
+  #killfeed{position:absolute;right:28px;top:24px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:360px}
+  .kf-item{font-size:12.5px;letter-spacing:.05em;padding:6px 11px;background:rgba(6,8,12,.62);border-right:2px solid var(--amber);color:#e9e2d8;animation:kfIn .25s ease both;white-space:nowrap}
+  .kf-item .kf-hs{color:#ffd25e;font-weight:700}
+  .kf-item .kf-ko{color:#ff6b57;font-weight:700}
+  .kf-item .kf-en{color:#b6b0a8}
+  .kf-item.big{border-right-color:var(--red);color:#fff}
+  .kf-item.fade{opacity:0;transform:translateX(14px);transition:.45s}
+  @keyframes kfIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+
+  #waveBanner{position:absolute;left:50%;top:14%;transform:translate(-50%,-10px);text-align:center;opacity:0;transition:opacity .5s ease,transform .5s ease;pointer-events:none}
+  #waveBanner.show{opacity:1;transform:translate(-50%,0)}
+  .wb-kicker{font-size:11px;letter-spacing:.55em;color:var(--amber);margin-bottom:8px;text-indent:.55em}
+  .wb-title{font-size:42px;font-weight:800;letter-spacing:.16em;color:#fff6ea;text-shadow:0 4px 30px rgba(0,0,0,.8),0 0 44px rgba(255,140,60,.3);text-indent:.16em}
+  .wb-line{width:240px;height:1px;margin:12px auto;background:linear-gradient(90deg,transparent,var(--amber),transparent)}
+  .wb-sub{font-size:13px;letter-spacing:.24em;color:#d8cfc2}
+  #streakBanner{position:absolute;left:50%;top:29%;transform:translate(-50%,8px) scale(.96);text-align:center;opacity:0;transition:.35s ease;pointer-events:none;padding:10px 30px;background:linear-gradient(90deg,transparent,rgba(30,14,4,.8) 18%,rgba(30,14,4,.8) 82%,transparent);border-top:1px solid rgba(255,180,90,.4);border-bottom:1px solid rgba(255,180,90,.4)}
+  #streakBanner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  #streakBanner .sb-k{font-size:11px;letter-spacing:.5em;color:var(--amber);text-indent:.5em}
+  #streakBanner .sb-t{font-size:24px;font-weight:800;letter-spacing:.14em;color:#fff4df;margin-top:3px;text-indent:.14em;text-shadow:0 0 22px rgba(255,150,60,.55)}
+
+  /* 准星 */
+  #crosshair{position:absolute;left:50%;top:50%;width:0;height:0;--gap:8px;--len:9px;transition:opacity .12s}
+  #crosshair i{position:absolute;background:#f4f1ea;box-shadow:0 0 0 1px rgba(0,0,0,.72),0 0 5px rgba(0,0,0,.6);display:block}
+  #crosshair .ch-t,#crosshair .ch-b{width:2px;height:var(--len);left:-1px}
+  #crosshair .ch-l,#crosshair .ch-r{height:2px;width:var(--len);top:-1px}
+  #crosshair .ch-t{top:calc(-1 * (var(--gap) + var(--len)))}
+  #crosshair .ch-b{top:var(--gap)}
+  #crosshair .ch-l{left:calc(-1 * (var(--gap) + var(--len)))}
+  #crosshair .ch-r{left:var(--gap)}
+  #crosshair .ch-dot{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.75)}
+  #crosshair.enemy i{background:#ffd9d2}
+  #crosshair.enemy .ch-dot{background:#ff5d4a;box-shadow:0 0 6px rgba(255,70,50,.8)}
+
+  /* 命中标记 */
+  #hitmarker{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+  #hitmarker span{position:absolute;width:11px;height:2px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.8);transform-origin:0 50%;left:0;top:-1px;border-radius:1px}
+  #hitmarker span:nth-child(1){transform:rotate(45deg) translateX(6px)}
+  #hitmarker span:nth-child(2){transform:rotate(135deg) translateX(6px)}
+  #hitmarker span:nth-child(3){transform:rotate(225deg) translateX(6px)}
+  #hitmarker span:nth-child(4){transform:rotate(315deg) translateX(6px)}
+  #hitmarker.hs span{background:#ffd25e;height:2.5px;width:13px}
+  #hitmarker.kill span{background:#ff4c3c;height:3px;width:16px}
+  #hitmarker.hs.kill span{background:#ff5a48}
+  #hitmarker.show{animation:hmPop .26s ease-out both}
+  @keyframes hmPop{0%{opacity:1;transform:scale(1.35)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
+
+  #scorePopups{position:absolute;left:50%;top:50%;width:0;height:0}
+  .score-pop{position:absolute;left:0;top:0;font-family:var(--num);font-weight:700;font-size:17px;color:#ffe2b0;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.9);animation:spUp 1.05s ease-out forwards;transform:translate(-50%,-50%)}
+  .score-pop.hs{color:#ffd25e}
+  .score-pop.big{font-size:22px;color:#ff8d5b}
+  @keyframes spUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}15%{opacity:1;transform:translate(-50%,-70%) scale(1.08)}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-260%) scale(1)}}
+
+  #grenadeWarn{position:absolute;left:50%;top:21%;transform:translateX(-50%);font-size:14px;font-weight:800;letter-spacing:.3em;color:#ff5d4a;padding:6px 16px;border:1px solid rgba(255,80,60,.6);background:rgba(40,6,4,.6);opacity:0;transition:opacity .1s;text-shadow:0 0 12px rgba(255,70,50,.7);white-space:nowrap}
+  #grenadeWarn.show{opacity:1;animation:gwPulse .5s ease-in-out infinite alternate}
+  @keyframes gwPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
+
+  /* 瞄准镜遮罩 */
+  #scopeOverlay{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .08s linear;
+    background:radial-gradient(circle at 50% 50%,transparent 0%,transparent 33vh,rgba(2,3,4,.96) 36vh,#020304 100%)}
+  #scopeOverlay::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.85)}
+  #scopeOverlay::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(0,0,0,.85)}
+  #scopeOverlay .sc-ring{position:absolute;left:50%;top:50%;width:72vh;height:72vh;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 50px 10px rgba(0,0,0,.9),inset 0 0 0 2px rgba(0,0,0,.85),inset 0 0 18px 4px rgba(255,170,90,.08)}
+  #scopeOverlay .sc-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#ff3b2e;box-shadow:0 0 8px rgba(255,60,40,.9)}
+  #scopeOverlay .sc-tick{position:absolute;left:50%;top:50%;background:rgba(0,0,0,.82)}
+  #scopeOverlay .t1{width:1px;height:7vh;margin-left:-.5px;transform:translateY(3vh)}
+  #scopeOverlay .t2{width:1px;height:7vh;margin-left:-.5px;transform:translateY(-10vh)}
+  #scopeOverlay .t3{height:1px;width:7vh;margin-top:-.5px;transform:translateX(3vh)}
+  #scopeOverlay .t4{height:1px;width:7vh;margin-top:-.5px;transform:translateX(-10vh)}
+  #scopeOverlay .t5{width:14px;height:1px;margin:-.5px 0 0 -7px;opacity:.85}
+  #scopeOverlay .t6{width:1px;height:14px;margin:-7px 0 0 -.5px;opacity:.85}
+
+  /* 生命值 */
+  #healthBox{position:absolute;left:28px;bottom:26px;width:300px}
+  .hb-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:7px}
+  .hb-label{font-size:11px;letter-spacing:.32em;color:#cfc7ba}
+  .hb-label b{font-family:var(--num);font-size:31px;line-height:.9;color:#fff5e8;letter-spacing:.02em;margin-right:5px;font-weight:700}
+  .hb-state{font-size:11px;letter-spacing:.14em;color:var(--ok);display:flex;align-items:center;gap:6px}
+  .hb-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+  .hb-bar{position:relative;height:8px;background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.18);overflow:hidden;transform:skewX(-16deg)}
+  .hb-fill,.hb-ghost{position:absolute;left:0;top:0;height:100%;width:100%}
+  .hb-ghost{background:rgba(255,80,60,.65)}
+  .hb-fill{background:linear-gradient(90deg,#ffb45a,#ffe0ae);box-shadow:0 0 12px rgba(255,170,90,.45)}
+  #healthBox.low .hb-fill{background:linear-gradient(90deg,#ff3d2e,#ff7d5e);animation:hbLow .5s ease-in-out infinite alternate}
+  #healthBox.low .hb-label b{color:#ff7a66}
+  @keyframes hbLow{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
+  .hb-sub{display:flex;justify-content:space-between;margin-top:7px;font-size:11px;letter-spacing:.12em;color:#a8a195}
+  #grenadeCount{display:flex;align-items:center;gap:6px;font-family:var(--num);color:#ffd9a8;font-size:14px}
+  #grenadeCount::before{content:"";width:9px;height:11px;border-radius:50% 50% 45% 45%;background:linear-gradient(135deg,#8d9a7a,#4d5a42);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+
+  /* 弹药 */
+  #ammoBox{position:absolute;right:28px;bottom:26px;text-align:right}
+  #weaponName{font-size:12px;letter-spacing:.22em;color:var(--amber);margin-bottom:4px}
+  .ammo-line{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}
+  #ammoCur{font-family:var(--num);font-size:58px;line-height:.9;font-weight:700;color:#fff6ea;letter-spacing:.01em;text-shadow:0 4px 18px rgba(0,0,0,.7)}
+  #ammoBox.low #ammoCur{color:#ff5342;text-shadow:0 0 22px rgba(255,70,50,.45)}
+  #ammoBox.reloading #ammoCur{color:#ffc46a}
+  .ammo-sep{width:1px;height:30px;background:rgba(255,255,255,.25);transform:skewX(-14deg)}
+  #ammoRes{font-family:var(--num);font-size:24px;color:#b9b2a7;font-weight:600}
+  .ammo-meta{margin-top:8px;display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:11px;letter-spacing:.16em;color:#a8a195}
+  #reloadHint{padding:4px 9px;border:1px solid rgba(255,180,90,.5);color:#ffd8a2;background:rgba(30,16,4,.55);letter-spacing:.14em;opacity:0;transition:.15s}
+  #reloadHint.show{opacity:1}
+  #fireMode{padding:3px 7px;border:1px solid rgba(255,255,255,.18);color:#cfc8bd}
+
+  #weaponSlots{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:6px}
+  .wslot{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 9px;background:rgba(6,8,12,.56);border:1px solid rgba(255,255,255,.1);font-size:11.5px;color:#a29b90;letter-spacing:.08em;transition:.18s;min-width:92px}
+  .wslot kbd{font-family:var(--num);font-size:11px;padding:1px 5px;border:1px solid rgba(255,255,255,.2);color:#d4cdc2;background:rgba(255,255,255,.05)}
+  .wslot.on{color:#fff3e2;border-color:rgba(255,180,90,.65);background:rgba(40,22,8,.72);box-shadow:0 0 20px rgba(255,140,60,.16)}
+  .wslot.on kbd{background:var(--amber);color:#1d0e03;border-color:transparent;font-weight:700}
+  .wslot.empty{opacity:.38}
+
+  /* 受伤方向指示 */
+  #damageIndicators{position:absolute;left:50%;top:50%;width:0;height:0}
+  .dmg-ind{position:absolute;left:-46px;top:-190px;width:92px;height:26px;transform-origin:46px 190px;opacity:0;pointer-events:none}
+  .dmg-ind::before{content:"";position:absolute;left:50%;top:0;width:70px;height:12px;margin-left:-35px;background:radial-gradient(ellipse at 50% 100%,rgba(255,60,40,.95),rgba(255,60,40,0) 72%);clip-path:polygon(0 100%,50% 0,100% 100%,82% 100%,50% 38%,18% 100%);filter:drop-shadow(0 0 8px rgba(255,60,40,.8))}
+  .dmg-ind.show{animation:diFade 1.25s ease-out both}
+  @keyframes diFade{0%{opacity:1}65%{opacity:.85}100%{opacity:0}}
+
+  #pickupToast{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;color:#ffe0b4;background:rgba(10,12,16,.6);padding:6px 14px;border:1px solid rgba(255,180,90,.3);opacity:0;transition:.25s;white-space:nowrap}
+  #pickupToast.show{opacity:1}
+  #respawnInvuln{position:absolute;left:50%;top:11%;transform:translateX(-50%);font-size:11px;letter-spacing:.3em;color:var(--cyan);opacity:0;transition:.2s;white-space:nowrap}
+  #respawnInvuln.show{opacity:1}
+
+  @media (max-width:900px){
+    .menu-wrap{grid-template-columns:1fr;gap:14px;overflow-y:auto}
+    .brand-stats,.brand-desc{display:none}
+    .brand h1{font-size:44px}
+  }
+</style>
+<!-- Three.js 0.170.0 is bundled inline by tools/build.mjs (vendor/three) for offline use -->
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- ================= 加载 ================= -->
+<div id="loading">
+  <div class="ld-emblem"></div>
+  <div class="ld-title">余烬围城</div>
+  <div class="ld-sub">ASHFALL · 正在部署战区</div>
+  <div class="ld-bar-wrap"><div class="ld-bar" id="ldBar"></div></div>
+  <div class="ld-row"><span id="ldStatus">初始化渲染器…</span><b id="ldPct">0%</b></div>
+  <div class="ld-tip" id="ldTip">提示：爆头造成额外伤害，红色油桶可以被引爆。</div>
+</div>
+
+<!-- ================= 主菜单 ================= -->
+<div id="menu" class="overlay hidden">
+  <div class="menu-wrap">
+    <div class="brand">
+      <div class="brand-kicker">TACTICAL SURVIVAL · 黄昏战区</div>
+      <h1>余烬围城<span>ASHFALL</span></h1>
+      <div class="brand-en">FIRST-PERSON COMBAT / WAVE DEFENSE</div>
+      <p class="brand-desc">废弃工业小镇已沦为交战区。黄昏之下，敌人一波强过一波。利用掩体、手雷与连杀火力，在废墟中活下去。</p>
+      <div class="brand-tags"><span class="tag">电影级写实渲染</span><span class="tag">四种武器</span><span class="tag">智能敌人 AI</span><span class="tag">无限波次</span></div>
+      <div class="brand-stats">
+        <div><b>150m</b><span>战区尺度</span></div>
+        <div><b>4</b><span>可操控武器</span></div>
+        <div><b>3</b><span>敌人兵种</span></div>
+        <div><b>7+</b><span>连杀奖励</span></div>
+      </div>
+    </div>
+    <div class="panel panel-scroll">
+      <div class="p-title">操作说明</div>
+      <div class="controls-grid">
+        <div class="ctl"><label>移动</label><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+        <div class="ctl"><label>视角</label><span><kbd>鼠标</kbd></span></div>
+        <div class="ctl"><label>射击</label><span><kbd>左键</kbd></span></div>
+        <div class="ctl"><label>瞄准 / 开镜</label><span><kbd>右键</kbd></span></div>
+        <div class="ctl"><label>奔跑</label><span><kbd>Shift</kbd></span></div>
+        <div class="ctl"><label>跳跃</label><span><kbd>空格</kbd></span></div>
+        <div class="ctl"><label>换弹</label><span><kbd>R</kbd></span></div>
+        <div class="ctl"><label>切换武器</label><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>滚轮</kbd></span></div>
+        <div class="ctl"><label>投掷手雷</label><span><kbd>G</kbd></span></div>
+        <div class="ctl"><label>全屏</label><span><kbd>F</kbd></span></div>
+        <div class="ctl"><label>暂停</label><span><kbd>Esc</kbd></span></div>
+        <div class="ctl"><label>连杀奖励</label><span style="font-family:var(--num);font-size:11px;color:var(--amber)">3 · 5 · 7 · 10</span></div>
+      </div>
+      <div class="p-title">战备设置</div>
+      <div class="setting-row">
+        <label>画质档位</label>
+        <div class="seg" id="menuQuality">
+          <button data-q="high">高<small>全特效</small></button>
+          <button data-q="medium" class="on">中<small>均衡</small></button>
+          <button data-q="low">低<small>流畅</small></button>
+        </div>
+      </div>
+      <div class="quality-desc" id="menuQualityDesc"></div>
+      <div class="setting-row">
+        <label>鼠标灵敏度</label>
+        <div class="slider-wrap"><input type="range" id="menuSens" min="0.2" max="3" step="0.05" value="1"><span id="menuSensVal" class="sens-val">1.00</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btnStart">开始游戏</button>
+        <button class="btn ghost" id="btnFullscreen">进入全屏</button>
+      </div>
+      <div class="menu-foot"><span>点击开始后鼠标将被锁定，按 Esc 暂停</span><span>v1.0 · WebGL2</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 暂停 ================= -->
+<div id="pause" class="overlay hidden">
+  <div class="center-box">
+    <div class="panel">
+      <div class="center-kicker">PAUSED · 行动暂歇</div>
+      <h2 class="center-title">已暂停</h2>
+      <div class="center-sub" id="pauseSub">战区时间已冻结</div>
+      <div class="controls-grid">
+        <div class="ctl"><label>移动 / 奔跑</label><span><kbd>WASD</kbd><kbd>Shift</kbd></span></div>
+        <div class="ctl"><label>射击 / 瞄准</label><span><kbd>左键</kbd><kbd>右键</kbd></span></div>
+        <div class="ctl"><label>换弹 / 手雷</label><span><kbd>R</kbd><kbd>G</kbd></span></div>
+        <div class="ctl"><label>武器 / 跳跃</label><span><kbd>1-4</kbd><kbd>空格</kbd></span></div>
+      </div>
+      <div class="setting-row">
+        <label>画质档位</label>
+        <div class="seg" id="pauseQuality">
+          <button data-q="high">高</button>
+          <button data-q="medium">中</button>
+          <button data-q="low">低</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label>鼠标灵敏度</label>
+        <div class="slider-wrap"><input type="range" id="pauseSens" min="0.2" max="3" step="0.05" value="1"><span id="pauseSensVal" class="sens-val">1.00</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btnResume">继续游戏</button>
+        <button class="btn ghost" id="btnRestart">重新开始</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn small" id="btnPauseFullscreen">全屏</button>
+        <button class="btn small" id="btnToMenu">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 阵亡 ================= -->
+<div id="death" class="overlay hidden">
+  <div class="center-box">
+    <div class="panel">
+      <div class="center-kicker">K.I.A. · 行动失败</div>
+      <h2 class="center-title">你已阵亡</h2>
+      <div class="center-sub">烈焰不会怜悯任何人</div>
+      <div class="stats-grid">
+        <div><b id="statKills">0</b><span>击杀</span></div>
+        <div><b id="statScore">0</b><span>得分</span></div>
+        <div><b id="statWave">1</b><span>坚持波次</span></div>
+        <div><b id="statHead">0</b><span>爆头</span></div>
+        <div><b id="statAcc">0%</b><span>命中率</span></div>
+        <div><b id="statTime">0:00</b><span>存活时间</span></div>
+      </div>
+      <button class="btn primary" id="btnRespawn" style="width:100%">立即重生</button>
+      <div class="center-sub" style="margin:14px 0 0"><span id="respawnCount">5</span> 秒后自动重生 · 将部署在离敌人最远的出生点</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <div id="hudTopLeft" class="hud-shadow">
+    <div class="score-line"><span class="lbl">得分</span><b id="hudScore">0</b></div>
+    <div class="wave-line">第 <b id="hudWave">1</b> 波 <i></i> 剩余敌人 <b id="hudEnemies">0</b></div>
+    <div id="streakDots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div id="hudFps">60 FPS</div>
+  </div>
+  <div id="killfeed"></div>
+  <div id="waveBanner">
+    <div class="wb-kicker">INCOMING WAVE</div>
+    <div class="wb-title" id="wbTitle">第 1 波</div>
+    <div class="wb-line"></div>
+    <div class="wb-sub" id="wbSub">敌人正在逼近</div>
+  </div>
+  <div id="streakBanner"><div class="sb-k">STREAK REWARD</div><div class="sb-t" id="sbText"></div></div>
+  <div id="grenadeWarn">⚠ 手雷！</div>
+  <div id="respawnInvuln">重整旗鼓 · 短暂无敌</div>
+  <div id="scopeOverlay">
+    <div class="sc-ring"></div>
+    <div class="sc-tick t1"></div><div class="sc-tick t2"></div><div class="sc-tick t3"></div><div class="sc-tick t4"></div>
+    <div class="sc-tick t5"></div><div class="sc-tick t6"></div>
+    <div class="sc-dot"></div>
+  </div>
+  <div id="crosshair"><i class="ch-t"></i><i class="ch-b"></i><i class="ch-l"></i><i class="ch-r"></i><i class="ch-dot"></i></div>
+  <div id="hitmarker"><span></span><span></span><span></span><span></span></div>
+  <div id="scorePopups"></div>
+  <div id="damageIndicators"></div>
+  <div id="pickupToast"></div>
+
+  <div id="healthBox" class="hud-shadow">
+    <div class="hb-top">
+      <div class="hb-label"><b id="hpNum">100</b>生命值</div>
+      <div class="hb-state" id="hpState">状态良好</div>
+    </div>
+    <div class="hb-bar"><div class="hb-ghost" id="hpGhost"></div><div class="hb-fill" id="hpFill"></div></div>
+    <div class="hb-sub"><span id="streakText">连杀 0</span><span id="grenadeCount">× 3</span></div>
+  </div>
+
+  <div id="ammoBox" class="hud-shadow">
+    <div id="weaponName">AR-15 突击步枪</div>
+    <div class="ammo-line"><span id="ammoCur">30</span><span class="ammo-sep"></span><span id="ammoRes">150</span></div>
+    <div class="ammo-meta"><span id="reloadHint">按 R 换弹</span><span id="fireMode">全自动</span></div>
+  </div>
+
+  <div id="weaponSlots">
+    <div class="wslot on" data-i="0"><kbd>1</kbd><span>突击步枪</span></div>
+    <div class="wslot" data-i="1"><kbd>2</kbd><span>冲锋枪</span></div>
+    <div class="wslot" data-i="2"><kbd>3</kbd><span>霰弹枪</span></div>
+    <div class="wslot" data-i="3"><kbd>4</kbd><span>射手步枪</span></div>
+  </div>
+</div>
+</body>
+</html>
